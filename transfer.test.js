@@ -68,12 +68,34 @@ test('Twee apparaten, acceptatie, weigering en naamconflict',{timeout:90000},asy
    await new Promise(r=>setTimeout(r,40));key=(await state()).requests[0]?.[0]
   }
   assert.ok(key)
-  await b('answer?key='+key+'&ok='+ok,'')
+  const request=(await state()).requests[0][1]
+  assert.equal(request.sender,(await (await a('state')).json()).id)
+  await b('answer?key='+key+'&ok='+ok+'&trust='+ok,'')
   const res=await sent
   assert.equal(res.ok,!!ok,await res.text())
  }
  const folder=path.join(home,'Downloads','DropLink')
  assert.equal(fs.readdirSync(folder).length,2)
  for(const file of fs.readdirSync(folder))assert.ok(data.equals(fs.readFileSync(path.join(folder,file))))
+ const sender=(await (await a('state')).json()).id
+ assert.equal((await state()).trusted[sender].auto,false)
+ await b('trusted?key='+sender+'&auto=1','')
+ await a('peer?p='+encodeURIComponent(JSON.stringify(p)),'')
+ assert.ok((await a('send?id='+p.id+'&file=automatic.bin',data)).ok)
+ assert.ok(fs.readFileSync(path.join(folder,'automatic.bin')).equals(data))
+ const other=await start()
+ await other('peer?p='+encodeURIComponent(JSON.stringify(p)),'')
+ const unknown=other('send?id='+p.id+'&file=unknown.bin',data)
+ let offer
+ for(let i=0;i<100&&!offer;i++){
+  await new Promise(r=>setTimeout(r,50));offer=(await state()).requests[0]
+ }
+ assert.ok(offer)
+ assert.notEqual(offer[1].sender,sender)
+ await b('answer?key='+offer[0]+'&ok=0','')
+ assert.equal((await unknown).ok,false)
+ assert.equal(fs.existsSync(path.join(folder,'unknown.bin')),false)
+ await b('trusted?key='+sender+'&forget','')
+ assert.deepEqual((await state()).trusted,{})
  assert.equal((await a('send?id='+p.id+'&file=../bad',data)).status,400)
 })

@@ -17,7 +17,26 @@ const memory=process.env.DROP_MEMORY==='1'
 const win=process.platform==='win32', test=process.env.DROP_TEST==='1'
 const random=()=>randomBytes(24).toString('hex')
 const secret=random(), name=os.hostname().slice(0,60)
-const dir=path.join(test||memory?process.env.HOME:os.homedir(),'Downloads','DropLink')
+const home=test||memory?process.env.HOME:os.homedir()
+const profile=test||memory?path.join(home,'profile-'+process.pid):path.join(home,'.droplink')
+fs.mkdirSync(profile,{recursive:true,mode:0o700})
+const config=path.join(profile,'preferences.json')
+const prefs=fs.existsSync(config)?JSON.parse(fs.readFileSync(config,'utf8')):{trusted:{}}
+export const folder=()=>prefs.dir||path.join(home,'Downloads','DropLink')
+export function save(changes){
+ const tmp=config+'.'+random()
+ const next={...prefs,...changes}
+ fs.writeFileSync(tmp,JSON.stringify(next),{mode:0o600,flag:'wx'})
+ fs.renameSync(tmp,config)
+ Object.assign(prefs,next)
+}
+export const desktop={initialized:prefs.initialized}
+function updateTrusted(key,value){
+ const trusted={...prefs.trusted}
+ if(value)trusted[key]=value
+ else delete trusted[key]
+ save({trusted})
+}
 function identity(){
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'drop-'))
  try{
@@ -26,18 +45,29 @@ function identity(){
    $ErrorActionPreference='Stop'
    $rsa=[Security.Cryptography.RSACng]::new(2048)
    $req=[Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=DropLink',$rsa,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
-   $c=$req.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-5),[DateTimeOffset]::Now.AddDays(2))
+   $c=$req.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-5),[DateTimeOffset]::Now.AddDays(3650))
    [IO.File]::WriteAllBytes((Join-Path $PWD 'id.pfx'),$c.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx,'local'))
    [IO.File]::WriteAllBytes((Join-Path $PWD 'id.cer'),$c.RawData)`
    execFileSync('powershell.exe',['-NoProfile','-Command',ps],{cwd:temp,windowsHide:true})
    return [{pfx:fs.readFileSync(path.join(temp,'id.pfx')),passphrase:'local'},fs.readFileSync(path.join(temp,'id.cer'))]
   }
-  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','2','-subj','/CN=DropLink','-keyout','key','-out','cert'],{cwd:temp,stdio:'ignore'})
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','3650','-subj','/CN=DropLink','-keyout','key','-out','cert'],{cwd:temp,stdio:'ignore'})
   const cert=fs.readFileSync(path.join(temp,'cert'))
   return [{cert,key:fs.readFileSync(path.join(temp,'key'))},cert]
  }finally{fs.rmSync(temp,{recursive:true,force:true})}
 }
-const [options,cert]=identity()
+function loadIdentity(){
+ const file=path.join(profile,'identity.json')
+ if(!fs.existsSync(file)){
+  const [opts,cert]=identity()
+  const data={cert:cert.toString('base64'),privateKey:(opts.pfx||opts.key).toString('base64')}
+  fs.writeFileSync(file,JSON.stringify(data),{mode:0o600,flag:'wx'})
+ }
+ const stored=JSON.parse(fs.readFileSync(file,'utf8'))
+ const cert=Buffer.from(stored.cert,'base64'),key=Buffer.from(stored.privateKey,'base64')
+ return [win?{pfx:key,passphrase:'local'}:{key,cert},cert]
+}
+const [options,cert]=loadIdentity()
 const id=new X509Certificate(cert).fingerprint256.replaceAll(':','')
 const peers=new Map(), pending=new Map()
 function listen(server,host){
@@ -77,13 +107,19 @@ async function receive(s){
  const {file,size,from}=JSON.parse(await line(s))
  if(!valid(file,size)||typeof from!=='string'||pending.size>=6)return s.end('NO\n')
  const key=random()
- const ok=await new Promise(resolve=>{
+ const sender=s.getPeerCertificate()?.fingerprint256?.replaceAll(':','')
+ const known=sender&&prefs.trusted[sender]
+ const label=known?.name||from.slice(0,60)
+ const auto=known?.auto===true&&!file.startsWith('.')
+ const ok=auto||await new Promise(resolve=>{
   const finish=value=>{clearTimeout(timer);pending.delete(key);resolve(value)}
   const timer=setTimeout(()=>finish(false),60000)
   s.once('close',()=>finish(false))
-  pending.set(key,{file,size,from:from.slice(0,60),ip:s.remoteAddress,finish});events.emit('offer')
+  pending.set(key,{file,size,from:label,ip:s.remoteAddress,finish,sender,known:!!known})
+  events.emit('offer',label,file)
  })
  if(!ok||s.destroyed)return s.end('NO\n')
+ const dir=folder()
  fs.mkdirSync(dir,{recursive:true})
  const tmp=path.join(dir,key+'.part')
  try{
@@ -108,11 +144,12 @@ async function receive(s){
    dest=key.slice(0,8)+'-'+file
    fs.linkSync(tmp,path.join(dir,dest))
   }
-  status='Opgeslagen in Downloads/DropLink · '+dest
+  status='Opgeslagen in '+dir+' · '+dest
+  events.emit('received',label,dest)
   s.end('OK\n')
  }finally{fs.rmSync(tmp,{force:true})}
 }
-const lan=tls.createServer({...options,allowHalfOpen:true,handshakeTimeout:8000},s=>receive(s).catch(()=>{status='Ontvangst mislukt';s.destroy()}))
+const lan=tls.createServer({...options,requestCert:true,rejectUnauthorized:false,allowHalfOpen:true,handshakeTimeout:8000},s=>receive(s).catch(()=>{status='Ontvangst mislukt';s.destroy()}))
 lan.maxConnections=16
 const port=memory?0:await listen(lan,test?'127.0.0.1':'0.0.0.0')
 function remember(p,ip){
@@ -131,7 +168,7 @@ if(!test&&!memory){
 }
 async function send(req,p,file,size,socket){
  if(!p||!valid(file,size))throw Error('Controleer apparaat en bestandsnaam')
- const s=tls.connect({socket,host:p.ip,port:p.port,rejectUnauthorized:false,allowHalfOpen:true})
+ const s=tls.connect({...options,socket,host:p.ip,port:p.port,rejectUnauthorized:false,allowHalfOpen:true})
  s.on('error',()=>{});s.setTimeout(90000,()=>s.destroy(Error('Time-out')))
  try{
   await once(s,'secureConnect')
@@ -157,12 +194,25 @@ const ui=http.createServer(async(req,res)=>{
   if(test&&pathname==='/peer')remember(JSON.parse(q.get('p')),'127.0.0.1')
   if(pathname==='/state'){
    for(const [k,v] of peers)if(Date.now()-v.time>12000)peers.delete(k)
-   return res.end(JSON.stringify({name,id,port,status,selected:selection(),peers:[...peers.values()],requests:[...pending]}))
+   return res.end(JSON.stringify({name,id,port,status,folder:folder(),trusted:prefs.trusted,desktop:!!desktop.choose,login:desktop.login?.(),selected:selection(),peers:[...peers.values()],requests:[...pending]}))
   }
   if(req.method!=='POST')return res.writeHead(405).end()
   if(pathname==='/remove')remove(q.get('key'))
   if(pathname==='/native')await transmit(q.get('key'),(bytes,name,size)=>send(bytes,peers.get(q.get('id')),name,size))
-  if(pathname==='/answer')pending.get(q.get('key'))?.finish(q.get('ok')==='1')
+  if(pathname==='/folder'&&desktop.choose)await desktop.choose()
+  if(pathname==='/login'&&desktop.setLogin)desktop.setLogin(q.get('on')==='1')
+  if(pathname==='/trusted'){
+   const key=q.get('key')
+   if(!/^[A-F0-9]{64}$/.test(key)||!prefs.trusted[key])throw Error('Onbekend apparaat')
+   updateTrusted(key,q.has('forget')?null:{...prefs.trusted[key],auto:q.get('auto')==='1'})
+  }
+  if(pathname==='/answer'){
+   const offer=pending.get(q.get('key'))
+   const ok=q.get('ok')==='1'
+   if(ok&&offer?.sender&&!offer.known&&q.get('trust')==='1')
+    updateTrusted(offer.sender,{name:offer.from,auto:false})
+   offer?.finish(ok)
+  }
   if(pathname==='/send')await send(req,peers.get(q.get('id')),q.get('file'),Number(req.headers['content-length']))
   res.end('OK')
  }catch(e){req.resume();res.writeHead(400).end(e.message)}

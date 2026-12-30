@@ -4,7 +4,7 @@ def plist(p,**values):
  p.parent.mkdir(parents=True,exist_ok=True)
  p.write_bytes(plistlib.dumps(values))
 ext=root/'PlugIns/DropLinkShare.appex/Contents'
-plist(ext/'Info.plist',CFBundleExecutable='DropLinkShare',CFBundleName='DropLinkShare',CFBundleDisplayName='DropLink',CFBundleIdentifier='nl.alexevermeulen.droplink.share',CFBundlePackageType='XPC!',CFBundleVersion='0.3.1',CFBundleShortVersionString='0.3.1',LSMinimumSystemVersion='12.0',NSExtension=dict(NSExtensionPointIdentifier='com.apple.share-services',NSExtensionPrincipalClass='DropLinkShare',NSExtensionAttributes=dict(NSExtensionActivationRule=dict(NSExtensionActivationSupportsFileWithMaxCount=100))))
+plist(ext/'Info.plist',CFBundleExecutable='DropLinkShare',CFBundleName='DropLinkShare',CFBundleDisplayName='DropLink',CFBundleIdentifier='nl.alexevermeulen.droplink.share',CFBundlePackageType='XPC!',CFBundleVersion='0.4.0',CFBundleShortVersionString='0.4.0',LSMinimumSystemVersion='12.0',NSExtension=dict(NSExtensionPointIdentifier='com.apple.share-services',NSExtensionPrincipalClass='DropLinkShare',NSExtensionAttributes=dict(NSExtensionActivationRule=dict(NSExtensionActivationSupportsFileWithMaxCount=100))))
 (ext/'MacOS').mkdir(exist_ok=True)
 subprocess.run(['swiftc','-O','-application-extension','-parse-as-library','-target',__import__('platform').machine()+'-apple-macos12.0','-Xlinker','-e','-Xlinker','_NSExtensionMain','build/Share.swift','-o',str(ext/'MacOS/DropLinkShare')],check=True)
 plist(root.parent.parent/'share.plist',**{'com.apple.security.app-sandbox':True,'com.apple.security.files.user-selected.read-only':True})

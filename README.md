@@ -1,8 +1,16 @@
 # DropLink
 
-## Desktopversie 0.3.1 (preview)
+## Desktopversie 0.4.0 (preview)
 
-Download de [installatiebestanden](https://github.com/alexevermeulen/DropLink/releases/tag/v0.3.1). Kies voor Windows de x64 EXE en voor macOS de arm64 DMG (M-serie) of x64 DMG (Intel). Open op Mac de DMG en sleep DropLink naar Programma’s. De desktopversie bevat Node.js en sluit af wanneer je het venster sluit. De pakketten hebben geen uitgeverscertificaat of Apple-notarisatie. Windows of macOS kan de app daarom blokkeren.
+Download de [installatiebestanden](https://github.com/alexevermeulen/DropLink/releases/tag/v0.4.0). Kies voor Windows de x64 EXE en voor macOS de arm64 DMG (M-serie) of x64 DMG (Intel). Open op Mac de DMG en sleep DropLink naar Programma’s. De desktopversie bevat Node.js en sluit af wanneer je het venster sluit. De pakketten hebben geen uitgeverscertificaat of Apple-notarisatie. Windows of macOS kan de app daarom blokkeren.
+
+## Achtergrondmodus en ontvangst
+Start de geïnstalleerde versie één keer. DropLink meldt zich aan als inlogonderdeel en start bij een volgende aanmelding met verborgen venster. Controleer dit onder **Instellingen en vertrouwde apparaten** en geef zo nodig toestemming in de systeeminstellingen. Er draait geen service vóór het inloggen. Sta meldingen toe om ontvangaankondigingen te zien. Klik op een melding of open DropLink via het ronde pictogram binnen 60 seconden.
+
+- Kies een aparte ontvangstmap met voldoende vrije ruimte. Standaard is dit Downloads/DropLink. Kies geen map die automatisch scripts of programma’s uitvoert.
+- Vergelijk bij ontvangst de code van de afzender met de code op diens scherm. Vink alleen bij overeenkomst de optie voor onthouden aan en accepteer het bestand. Beide apparaten hebben hiervoor versie 0.4.0 nodig.
+- Automatisch accepteren staat per apparaat uit. Schakel dit alleen in voor apparaten die je beheert. Bestanden waarvan de naam met een punt begint vereisen altijd toestemming. Kies Vergeet om de koppeling te verwijderen.
+- De lokale identiteit en voorkeuren staan onder ~/.droplink in je gebruikersmap. Behandel deze map als privé en kopieer hem niet naar een tweede apparaat. De TLS-verbinding gebruikt de certificaatvingerafdruk van de afzender voor herkenning, onafhankelijk van de computernaam.
 
 ## Delen vanuit de desktop
 Start de app na installatie een keer. Sluit het venster om op de achtergrond bereikbaar te blijven. Kies DropLink afsluiten via het ronde icoon in de menubalk of het systeemvak om te stoppen.
@@ -30,7 +38,7 @@ Stop met Ctrl+C in de terminal. Alleen het tabblad sluiten stopt de service niet
 ## Grenzen van de proefversie
 
 - Gebruik deze versie op een vertrouwd netwerk. De apparaatnaam en het aanbod via UDP zijn niet geauthenticeerd. De verzender controleert de TLS-certificaatvingerafdruk uit het aanbod. De ontvanger ziet een opgegeven naam en IP-adres. Accepteer alleen verwachte bestanden.
-- De code verandert bij elke start. Deel de lokale browserlink niet. Die bevat de sleutel voor de bediening.
+- De code blijft gelijk zolang de lokale identiteit behouden blijft. Deel de lokale browserlink niet. Die bevat de sleutel voor de bediening.
 - Detectie gebruikt UDP-broadcast op poort 45732. De TLS-verbinding gebruikt een dynamische TCP-poort. Gastwifi, VPN, meerdere netwerkkaarten of clientisolatie kunnen detectie verhinderen.
 - De voortgang toont de upload naar het lokale proces. Wacht op de ontvangstbevestiging. Onderbroken bestanden moeten opnieuw worden verzonden.
 - In de browser alleen losse bestanden. De doelmap moet hardlinks ondersteunen, zoals op APFS en NTFS. Geen AirDrop-compatibiliteit.

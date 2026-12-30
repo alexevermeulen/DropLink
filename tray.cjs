@@ -11,7 +11,7 @@ function install(){
   require('node:child_process').execFile('/System/Library/CoreServices/pbs',['-update'],()=>{})
  }
 }
-module.exports=show=>{
+module.exports=(show,folder)=>{
  const bitmap=Buffer.alloc(32*32*4)
  for(let y=0;y<32;y++)for(let x=0;x<32;x++){
   const r=Math.hypot(x-15.5,y-15.5)
@@ -22,7 +22,7 @@ module.exports=show=>{
  const tray=new Tray(icon)
  tray.setToolTip('DropLink')
  const items=[{label:'DropLink openen',click:show},{label:'Ontvangen bestanden',click:()=>{
-  const dir=path.join(app.getPath('home'),'Downloads','DropLink')
+  const dir=folder()
   fs.mkdirSync(dir,{recursive:true});shell.openPath(dir)
  }}]
  if(mac){
