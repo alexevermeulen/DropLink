@@ -1,8 +1,16 @@
 # DropLink
 
-## Desktopversie 0.2.0 (preview)
+## Desktopversie 0.3.0 (preview)
 
-Download de [installatiebestanden](https://github.com/alexevermeulen/DropLink/releases/tag/v0.2.0). Kies voor Windows de x64 EXE en voor macOS de arm64 DMG (M-serie) of x64 DMG (Intel). Open op Mac de DMG en sleep DropLink naar Programma’s. De desktopversie bevat Node.js en sluit af wanneer je het venster sluit. De pakketten hebben geen uitgeverscertificaat of Apple-notarisatie. Windows of macOS kan de app daarom blokkeren.
+Download de [installatiebestanden](https://github.com/alexevermeulen/DropLink/releases/tag/v0.3.0). Kies voor Windows de x64 EXE en voor macOS de arm64 DMG (M-serie) of x64 DMG (Intel). Open op Mac de DMG en sleep DropLink naar Programma’s. De desktopversie bevat Node.js en sluit af wanneer je het venster sluit. De pakketten hebben geen uitgeverscertificaat of Apple-notarisatie. Windows of macOS kan de app daarom blokkeren.
+
+## Delen vanuit de desktop
+Start de app na installatie een keer. Sluit het venster om op de achtergrond bereikbaar te blijven. Kies DropLink afsluiten via het ronde icoon in de menubalk of het systeemvak om te stoppen.
+
+- Finder: selecteer bestanden en kies Deel → DropLink. Activeer de deeluitbreiding zo nodig in Systeeminstellingen. De beschikbaarheid is afhankelijk van macOS en ondertekening. Alternatief: rechtsklik → Snelle taken of Voorzieningen → Verstuur met DropLink. Deze Automator-taak wordt bij de eerste start in ~/Library/Services geplaatst. Verwijder bij deïnstallatie ook Verstuur met DropLink.workflow.
+- Verkenner: rechtsklik → Verstuur met DropLink (in Windows 11 eventueel via Meer opties weergeven).
+- Kies in DropLink de ontvanger, controleer de apparaatcode en klik op Verstuur. Mappen uit het contextmenu worden tijdelijk als ZIP verpakt, inclusief verborgen bestanden. Controleer de inhoud en zorg voor voldoende vrije ruimte. De ontvanger pakt de ZIP zelf uit.
+- Voor slepen in het venster gebruik je losse bestanden. Automatische detectie en inkomende verzoeken werken zolang DropLink draait.
 
 ## Uitvoeren vanuit de broncode
 
@@ -25,7 +33,7 @@ Stop met Ctrl+C in de terminal. Alleen het tabblad sluiten stopt de service niet
 - De code verandert bij elke start. Deel de lokale browserlink niet. Die bevat de sleutel voor de bediening.
 - Detectie gebruikt UDP-broadcast op poort 45732. De TLS-verbinding gebruikt een dynamische TCP-poort. Gastwifi, VPN, meerdere netwerkkaarten of clientisolatie kunnen detectie verhinderen.
 - De voortgang toont de upload naar het lokale proces. Wacht op de ontvangstbevestiging. Onderbroken bestanden moeten opnieuw worden verzonden.
-- Losse bestanden, geen mappen. De doelmap moet hardlinks ondersteunen, zoals op APFS en NTFS. Geen native installer of AirDrop-compatibiliteit.
+- In de browser alleen losse bestanden. De doelmap moet hardlinks ondersteunen, zoals op APFS en NTFS. Geen AirDrop-compatibiliteit.
 
 ## Ontwikkeling
 

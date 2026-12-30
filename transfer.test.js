@@ -12,7 +12,7 @@ test('Twee apparaten, acceptatie, weigering en naamconflict',{timeout:90000},asy
  async function start(){
   const exe=process.env.DROP_EXE
   const ready=path.join(home,'ready-'+children.length)
-  const c=spawn(exe||process.execPath,exe?[]:['server.js'],{env:{...process.env,DROP_TEST:'1',DROP_READY:ready,HOME:home,USERPROFILE:home},stdio:['ignore','pipe','inherit']})
+  const c=spawn(exe||process.execPath,exe?['--share',path.resolve('README.md')]:['server.js'],{env:{...process.env,DROP_TEST:'1',DROP_READY:ready,HOME:home,USERPROFILE:home},stdio:['ignore','pipe','inherit']})
   children.push(c)
   if(exe){
    for(let i=0;i<400&&!fs.existsSync(ready);i++){
@@ -29,6 +29,21 @@ test('Twee apparaten, acceptatie, weigering en naamconflict',{timeout:90000},asy
  const state=async()=>await (await b('state')).json()
  const p=await state()
  await a('peer?p='+encodeURIComponent(JSON.stringify(p)),'')
+ if(process.env.DROP_EXE){
+  const [picked]=(await (await a('state')).json()).selected
+  assert.equal(picked.name,'README.md')
+  const delivery=a('native?id='+p.id+'&key='+picked.key,'')
+  let pending
+  for(let i=0;i<100&&!pending;i++){
+   await new Promise(r=>setTimeout(r,40));pending=(await state()).requests[0]?.[0]
+  }
+  assert.ok(pending)
+  await b('answer?key='+pending+'&ok=1','')
+  assert.ok((await delivery).ok)
+  const copy=path.join(home,'Downloads','DropLink','README.md')
+  assert.ok(fs.readFileSync(copy).equals(fs.readFileSync('README.md')))
+  fs.unlinkSync(copy)
+ }
  const data=Buffer.alloc(500000,73)
  for(const ok of [0,1,1]){
   const sent=a('send?id='+p.id+'&file=test.bin',data)

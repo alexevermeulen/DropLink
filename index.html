@@ -9,23 +9,32 @@
 <section><div class="row"><b>Ontvanger</b><select id="devices"></select></div>
 <input hidden multiple type="file" id="files">
 <button id="zone"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 32V6M13 17L24 6L35 17M6 29V38Q6 42 10 42H38Q42 42 42 38V29"/></svg>Sleep bestanden hierheen<br><small>of klik om ze te kiezen</small></button>
-<p id="selection">Geen bestanden gekozen</p><progress hidden id="bar" max="1"></progress>
+<p id="selection">Geen bestanden gekozen</p><div id="native"></div><progress hidden id="bar" max="1"></progress>
 <div class="row"><small id="info"></small><button disabled id="send">Verstuur ↗</button></div></section>
 <p id="notice"></p><small>Ontvangen bestanden staan in Downloads/DropLink. Houd DropLink open tijdens het delen.</small></main>
 <script>
 const $=id=>document.getElementById(id), devices=$('devices'), zone=$('zone'), token=location.hash.slice(1)
 const api=(url,method='GET')=>fetch('/'+url,{method,headers:{'X-Token':token}})
 const fmt=n=>n<1e6?Math.ceil(n/1000)+' kB':(n/1e6).toFixed(1)+' MB'
-let queue=[],busy=false,last='',connected=false
+let native=[],queue=[],busy=false,last='',connected=false
 function refresh(){
- $('selection').textContent=queue.map(f=>f.name+' · '+fmt(f.size)).join('  /  ')||'Geen bestanden gekozen'
- $('send').disabled=busy||!queue.length||!devices.value||!connected
+ $('native').replaceChildren()
+ for(const f of native){
+  const row=document.createElement('p'),x=document.createElement('button')
+  row.textContent=f.name+' · '+(f.folder?'Map als ZIP, inclusief alle inhoud':fmt(f.size))+' '
+  x.textContent='Verwijder';x.className='no';x.disabled=busy
+  x.onclick=async()=>{await api('remove?key='+f.key,'POST');native=native.filter(i=>i.key!==f.key);refresh()}
+  row.append(x);$('native').append(row)
+ }
+ $('selection').textContent=queue.map(f=>f.name+' · '+fmt(f.size)).join('  /  ')||(native.length?'':'Geen bestanden gekozen')
+ $('send').disabled=busy||(!queue.length&&!native.length)||!devices.value||!connected
  devices.disabled=zone.disabled=busy
 }
 async function poll(){
  try{
  const s=await (await api('state')).json()
  connected=true
+ if(!busy)native=s.selected
  $('mine').textContent=s.name+' · '+s.id.slice(0,12)
  $('notice').textContent=s.status
  const key=s.peers.map(p=>p.id).join(',')
@@ -74,6 +83,13 @@ function upload(f){
 $('send').onclick=async()=>{
  busy=true;refresh();$('bar').hidden=false
  try{
+ for(const f of [...native]){
+  $('bar').removeAttribute('value')
+  $('info').textContent=f.folder?'Map inpakken en versturen…':'Wachten op ontvangst · '+f.name
+  const res=await api('native?id='+devices.value+'&key='+f.key,'POST')
+  if(!res.ok)throw Error(await res.text())
+  native=native.filter(i=>i.key!==f.key);refresh()
+ }
  while(queue.length){
  $('bar').value=0;$('info').textContent='Wachten op ontvangst · '+queue[0].name
  await upload(queue[0]);queue.shift();refresh()

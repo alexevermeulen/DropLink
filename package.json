@@ -1,21 +1,59 @@
 {
-  "name":"droplink-lan",
-  "version":"0.2.0",
-  "description":"Bestanden delen op je lokale netwerk",
-  "author":"alexevermeulen",
-  "private":true,
-  "type":"module",
-  "main":"desktop.cjs",
-  "engines":{"node":">=22.6"},
-  "scripts":{"start":"node server.js","test":"node --test"},
-  "build":{
-    "appId":"nl.alexevermeulen.droplink",
-    "productName":"DropLink",
-    "files":["desktop.cjs","server.js","index.html","package.json"],
-    "artifactName":"DropLink-${version}-${os}-${arch}.${ext}",
-    "win":{"target":"nsis","signAndEditExecutable":false},
-    "nsis":{"oneClick":false,"perMachine":false,"allowToChangeInstallationDirectory":true},
-    "mac":{"target":"dmg","identity":"-","hardenedRuntime":false,
-      "extendInfo":{"NSLocalNetworkUsageDescription":"DropLink zoekt computers en deelt bestanden op je lokale netwerk."}}
+  "name": "droplink-lan",
+  "version": "0.3.0",
+  "description": "Bestanden delen op je lokale netwerk",
+  "author": "alexevermeulen",
+  "private": true,
+  "type": "module",
+  "main": "desktop.cjs",
+  "engines": {
+    "node": ">=22.6"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "build": {
+    "appId": "nl.alexevermeulen.droplink",
+    "productName": "DropLink",
+    "files": [
+      "desktop.cjs",
+      "server.js",
+      "index.html",
+      "package.json",
+      "tray.cjs",
+      "selection.js"
+    ],
+    "artifactName": "DropLink-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": "nsis",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "include": "build/installer.nsh"
+    },
+    "mac": {
+      "target": "dmg",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "DropLink zoekt computers en deelt bestanden op je lokale netwerk.",
+        "CFBundleDocumentTypes": [
+          {
+            "CFBundleTypeName": "Bestanden en mappen",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": [
+              "public.item",
+              "public.folder"
+            ]
+          }
+        ]
+      }
+    },
+    "afterPack": "build/pack.cjs"
   }
 }

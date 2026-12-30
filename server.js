@@ -1,3 +1,6 @@
+import {selection,remove,transmit} from './selection.js'
+import {EventEmitter} from 'node:events'
+export const events=new EventEmitter()
 import http from 'node:http'
 import tls from 'node:tls'
 import dgram from 'node:dgram'
@@ -78,7 +81,7 @@ async function receive(s){
   const finish=value=>{clearTimeout(timer);pending.delete(key);resolve(value)}
   const timer=setTimeout(()=>finish(false),60000)
   s.once('close',()=>finish(false))
-  pending.set(key,{file,size,from:from.slice(0,60),ip:s.remoteAddress,finish})
+  pending.set(key,{file,size,from:from.slice(0,60),ip:s.remoteAddress,finish});events.emit('offer')
  })
  if(!ok||s.destroyed)return s.end('NO\n')
  fs.mkdirSync(dir,{recursive:true})
@@ -154,9 +157,11 @@ const ui=http.createServer(async(req,res)=>{
   if(test&&pathname==='/peer')remember(JSON.parse(q.get('p')),'127.0.0.1')
   if(pathname==='/state'){
    for(const [k,v] of peers)if(Date.now()-v.time>12000)peers.delete(k)
-   return res.end(JSON.stringify({name,id,port,status,peers:[...peers.values()],requests:[...pending]}))
+   return res.end(JSON.stringify({name,id,port,status,selected:selection(),peers:[...peers.values()],requests:[...pending]}))
   }
   if(req.method!=='POST')return res.writeHead(405).end()
+  if(pathname==='/remove')remove(q.get('key'))
+  if(pathname==='/native')await transmit(q.get('key'),(bytes,name,size)=>send(bytes,peers.get(q.get('id')),name,size))
   if(pathname==='/answer')pending.get(q.get('key'))?.finish(q.get('ok')==='1')
   if(pathname==='/send')await send(req,peers.get(q.get('id')),q.get('file'),Number(req.headers['content-length']))
   res.end('OK')

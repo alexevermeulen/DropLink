@@ -1,21 +1,42 @@
 const {app,BrowserWindow,dialog,session}=require('electron')
 const fs=require('node:fs')
 const testing=process.env.DROP_TEST==='1'
-let window
+let window,tray,closing=false,add
+const pending=[]
+function show(){if(window){if(window.isMinimized())window.restore();window.show();window.focus()}}
+function offer(file){
+ if(!add){pending.push(file);return}
+ try{add(file);show()}catch(e){dialog.showErrorBox('Selectie niet beschikbaar',e.message)}
+}
+function args(argv){
+ const i=argv.indexOf('--share')
+ if(i>=0)argv.slice(i+1).forEach(offer)
+}
+app.on('open-file',(e,file)=>{e.preventDefault();offer(file)})
+app.on('before-quit',()=>{closing=true})
+app.on('activate',show)
+args(process.argv)
 app.setName('DropLink')
 if(testing)app.setPath('userData',fs.mkdtempSync(require('node:path').join(app.getPath('temp'),'droplink-ui-')))
 if(!testing&&!app.requestSingleInstanceLock())app.quit()
 else {
- app.on('second-instance',()=>{window?.restore();window?.focus()})
+ app.on('second-instance',(_,argv)=>{args(argv);show()})
  app.on('window-all-closed',()=>app.quit())
  app.whenReady().then(async()=>{
-  const {url}=await import('./server.js')
+  const {url,events}=await import('./server.js')
+  add=(await import('./selection.js')).add
+  pending.splice(0).forEach(offer)
+  if(!testing)events.on('offer',show)
   session.defaultSession.setPermissionRequestHandler((wc,p,cb)=>cb(false))
   window=new BrowserWindow({width:820,height:760,minWidth:420,minHeight:520,
    backgroundColor:'#f3f6fb',autoHideMenuBar:true,show:!testing,
    webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}})
   window.webContents.setWindowOpenHandler(()=>({action:'deny'}))
   window.webContents.on('will-navigate',e=>e.preventDefault())
+  if(!testing){
+   tray=require('./tray.cjs')(show)
+   window.on('close',e=>{if(!closing){e.preventDefault();window.hide()}})
+  }
   await window.loadURL(url)
   if(testing&&process.env.DROP_READY){
    const ready=await window.webContents.executeJavaScript("document.title==='DropLink' && !!document.querySelector('#zone')")
