@@ -26,7 +26,7 @@ function identity(){
    $c=$req.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-5),[DateTimeOffset]::Now.AddDays(2))
    [IO.File]::WriteAllBytes((Join-Path $PWD 'id.pfx'),$c.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx,'local'))
    [IO.File]::WriteAllBytes((Join-Path $PWD 'id.cer'),$c.RawData)`
-   execFileSync('powershell.exe',['-NoProfile','-Command',ps],{cwd:temp})
+   execFileSync('powershell.exe',['-NoProfile','-Command',ps],{cwd:temp,windowsHide:true})
    return [{pfx:fs.readFileSync(path.join(temp,'id.pfx')),passphrase:'local'},fs.readFileSync(path.join(temp,'id.cer'))]
   }
   execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','2','-subj','/CN=DropLink','-keyout','key','-out','cert'],{cwd:temp,stdio:'ignore'})
@@ -165,6 +165,6 @@ const ui=http.createServer(async(req,res)=>{
 ui.requestTimeout=0
 export {receive,send,pending,id,options}
 const web=memory?0:await listen(ui,'127.0.0.1')
-const url='http://127.0.0.1:'+web+'/#'+secret
-if(!memory)console.log(url)
-if(!test&&!memory)spawn(win?'explorer.exe':'open',[url]).on('error',()=>console.log('Open de link hierboven'))
+export const url='http://127.0.0.1:'+web+'/#'+secret
+if(!process.versions.electron&&!memory)console.log(url)
+if(!process.versions.electron&&!test&&!memory)spawn(win?'explorer.exe':'open',[url]).on('error',()=>console.log('Open de link hierboven'))

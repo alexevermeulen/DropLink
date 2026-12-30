@@ -5,14 +5,23 @@ import {once} from 'node:events'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-test('Twee apparaten, acceptatie, weigering en naamconflict',{timeout:30000},async t=>{
+test('Twee apparaten, acceptatie, weigering en naamconflict',{timeout:90000},async t=>{
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'drop-test-'))
  const children=[]
  t.after(()=>{children.forEach(c=>c.kill());fs.rmSync(home,{recursive:true,force:true})})
  async function start(){
-  const c=spawn(process.execPath,['server.js'],{env:{...process.env,DROP_TEST:'1',HOME:home,USERPROFILE:home},stdio:['ignore','pipe','inherit']})
+  const exe=process.env.DROP_EXE
+  const ready=path.join(home,'ready-'+children.length)
+  const c=spawn(exe||process.execPath,exe?[]:['server.js'],{env:{...process.env,DROP_TEST:'1',DROP_READY:ready,HOME:home,USERPROFILE:home},stdio:['ignore','pipe','inherit']})
   children.push(c)
-  const [base,token]=(await once(c.stdout,'data'))[0].toString().trim().split('#')
+  if(exe){
+   for(let i=0;i<400&&!fs.existsSync(ready);i++){
+    if(c.exitCode!==null)throw Error('Desktop exit '+c.exitCode)
+    await new Promise(r=>setTimeout(r,100))
+   }
+  }
+  const [base,token]=(exe?fs.readFileSync(ready,'utf8'):(await once(c.stdout,'data'))[0].toString()).trim().split('#')
+  assert.match(await (await fetch(base)).text(),/<title>DropLink<\/title>/)
   assert.equal((await fetch(base+'state')).status,403)
   return (url,body)=>fetch(base+url,{headers:{'x-token':token},method:body===undefined?'GET':'POST',body})
  }

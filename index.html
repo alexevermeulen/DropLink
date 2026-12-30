@@ -11,7 +11,7 @@
 <button id="zone"><svg width="48" height="48" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 32V6M13 17L24 6L35 17M6 29V38Q6 42 10 42H38Q42 42 42 38V29"/></svg>Sleep bestanden hierheen<br><small>of klik om ze te kiezen</small></button>
 <p id="selection">Geen bestanden gekozen</p><progress hidden id="bar" max="1"></progress>
 <div class="row"><small id="info"></small><button disabled id="send">Verstuur ↗</button></div></section>
-<p id="notice"></p><small>Ontvangen bestanden staan in Downloads/DropLink. Houd dit venster en de terminal open.</small></main>
+<p id="notice"></p><small>Ontvangen bestanden staan in Downloads/DropLink. Houd DropLink open tijdens het delen.</small></main>
 <script>
 const $=id=>document.getElementById(id), devices=$('devices'), zone=$('zone'), token=location.hash.slice(1)
 const api=(url,method='GET')=>fetch('/'+url,{method,headers:{'X-Token':token}})

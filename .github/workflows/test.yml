@@ -1,17 +1,67 @@
 name: DropLink
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  transfer:
+  desktop:
     strategy:
+      fail-fast: false
       matrix:
-        os: [macos-latest, windows-latest]
+        include:
+          - os: macos-latest
+            target: mac
+            arch: arm64
+            exe: dist/mac-arm64/DropLink.app/Contents/MacOS/DropLink
+          - os: macos-15-intel
+            target: mac
+            arch: x64
+            exe: dist/mac/DropLink.app/Contents/MacOS/DropLink
+          - os: windows-latest
+            target: win
+            arch: x64
+            exe: dist/win-unpacked/DropLink.exe
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm test
+      - run: npm install --save-dev --save-exact electron@latest electron-builder@latest --no-audit --no-fund
+      - run: npx electron-builder --${{ matrix.target }} --${{ matrix.arch }} --publish never
+      - name: Test two packaged desktop instances
+        env:
+          DROP_EXE: ${{ github.workspace }}/${{ matrix.exe }}
+        run: node --test transfer.test.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DropLink-${{ matrix.target }}-${{ matrix.arch }}
+          path: |
+            dist/*.exe
+            dist/*.dmg
+          if-no-files-found: error
+          compression-level: 0
+  publish:
+    needs: desktop
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+      - name: Publish preview once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd installers
+          sha256sum *.exe *.dmg > SHA256SUMS.txt
+          if ! gh release view v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v0.2.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "DropLink 0.2.0 – Desktop preview" --notes "Windows x64 (.exe), Mac Apple Silicon (arm64.dmg) en Mac Intel (x64.dmg). Geen aparte Node.js-installatie nodig. Geen uitgeverscertificaat of Apple-notarisatie. Alleen voor vertrouwde lokale netwerken." *.exe *.dmg SHA256SUMS.txt
+          fi

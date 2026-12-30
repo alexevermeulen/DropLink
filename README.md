@@ -1,5 +1,11 @@
 # DropLink
 
+## Desktopversie 0.2.0 (preview)
+
+Download de [installatiebestanden](https://github.com/alexevermeulen/DropLink/releases/tag/v0.2.0). Kies voor Windows de x64 EXE en voor macOS de arm64 DMG (M-serie) of x64 DMG (Intel). Open op Mac de DMG en sleep DropLink naar Programma’s. De desktopversie bevat Node.js en sluit af wanneer je het venster sluit. De pakketten hebben geen uitgeverscertificaat of Apple-notarisatie. Windows of macOS kan de app daarom blokkeren.
+
+## Uitvoeren vanuit de broncode
+
 Een eerste proefversie voor bestandsdeling tussen macOS en Windows op hetzelfde lokale IPv4-netwerk. Geen account, centrale server of npm-pakketten nodig. De bediening draait in je browser, de overdracht in Node.js.
 
 ## Starten
