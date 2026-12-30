@@ -1,8 +1,8 @@
 # DropLink
 
-## Desktopversie 0.3.0 (preview)
+## Desktopversie 0.3.1 (preview)
 
-Download de [installatiebestanden](https://github.com/alexevermeulen/DropLink/releases/tag/v0.3.0). Kies voor Windows de x64 EXE en voor macOS de arm64 DMG (M-serie) of x64 DMG (Intel). Open op Mac de DMG en sleep DropLink naar Programma’s. De desktopversie bevat Node.js en sluit af wanneer je het venster sluit. De pakketten hebben geen uitgeverscertificaat of Apple-notarisatie. Windows of macOS kan de app daarom blokkeren.
+Download de [installatiebestanden](https://github.com/alexevermeulen/DropLink/releases/tag/v0.3.1). Kies voor Windows de x64 EXE en voor macOS de arm64 DMG (M-serie) of x64 DMG (Intel). Open op Mac de DMG en sleep DropLink naar Programma’s. De desktopversie bevat Node.js en sluit af wanneer je het venster sluit. De pakketten hebben geen uitgeverscertificaat of Apple-notarisatie. Windows of macOS kan de app daarom blokkeren.
 
 ## Delen vanuit de desktop
 Start de app na installatie een keer. Sluit het venster om op de achtergrond bereikbaar te blijven. Kies DropLink afsluiten via het ronde icoon in de menubalk of het systeemvak om te stoppen.

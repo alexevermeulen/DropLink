@@ -8,11 +8,13 @@ import path from 'node:path'
 test('Twee apparaten, acceptatie, weigering en naamconflict',{timeout:90000},async t=>{
  const home=fs.mkdtempSync(path.join(os.tmpdir(),'drop-test-'))
  const children=[]
+ const checkExplorer=process.env.DROP_EXE&&process.platform==='win32'
+ const profile=checkExplorer?fs.mkdtempSync(path.join(os.tmpdir(),'drop-profile-')):''
  t.after(()=>{children.forEach(c=>c.kill());fs.rmSync(home,{recursive:true,force:true})})
  async function start(){
   const exe=process.env.DROP_EXE
   const ready=path.join(home,'ready-'+children.length)
-  const c=spawn(exe||process.execPath,exe?['--share',path.resolve('README.md')]:['server.js'],{env:{...process.env,DROP_TEST:'1',DROP_READY:ready,HOME:home,USERPROFILE:home},stdio:['ignore','pipe','inherit']})
+  const c=spawn(exe||process.execPath,exe?['--share',path.resolve('README.md')]:['server.js'],{env:{...process.env,DROP_TEST:'1',DROP_PROFILE:children.length===0?profile:'',DROP_READY:ready,HOME:home,USERPROFILE:home},stdio:['ignore','pipe','inherit']})
   children.push(c)
   if(exe){
    for(let i=0;i<400&&!fs.existsSync(ready);i++){
@@ -43,6 +45,20 @@ test('Twee apparaten, acceptatie, weigering en naamconflict',{timeout:90000},asy
   const copy=path.join(home,'Downloads','DropLink','README.md')
   assert.ok(fs.readFileSync(copy).equals(fs.readFileSync('README.md')))
   fs.unlinkSync(copy)
+  if(checkExplorer){
+   const file=path.join(home,'Twee woorden é.txt')
+   fs.writeFileSync(file,'DropLink')
+   const child=spawn(process.env.DROP_EXE,['--share',file,'--original-process-start-time=100'],{
+    env:{...process.env,DROP_TEST:'1',DROP_PROFILE:profile,HOME:home,USERPROFILE:home},stdio:'inherit'})
+   children.push(child)
+   let selected=[]
+   for(let i=0;i<200;i++){
+    selected=(await (await a('state')).json()).selected
+    if(selected.length)break
+    await new Promise(r=>setTimeout(r,50))
+   }
+   assert.deepEqual(selected.map(item=>item.name),[path.basename(file)])
+  }
  }
  const data=Buffer.alloc(500000,73)
  for(const ok of [0,1,1]){

@@ -1,6 +1,6 @@
 {
   "name": "droplink-lan",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Bestanden delen op je lokale netwerk",
   "author": "alexevermeulen",
   "private": true,
@@ -21,7 +21,7 @@
       "server.js",
       "index.html",
       "package.json",
-      "tray.cjs",
+      "tray.cjs","share-args.cjs",
       "selection.js"
     ],
     "artifactName": "DropLink-${version}-${os}-${arch}.${ext}",

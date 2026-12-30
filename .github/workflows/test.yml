@@ -62,6 +62,6 @@ jobs:
         run: |
           cd installers
           sha256sum *.exe *.dmg > SHA256SUMS.txt
-          if ! gh release view v0.3.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release create v0.3.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "DropLink 0.3.0 – Delen vanuit Finder en Verkenner" --notes "Start DropLink één keer. Gebruik in Finder Deel of Voorzieningen → Verstuur met DropLink, in Windows zo nodig Meer opties weergeven. Mappen worden ZIP-bestanden. Windows x64 (.exe), Mac Apple Silicon (arm64.dmg) en Mac Intel (x64.dmg). Geen aparte Node.js-installatie nodig. Geen uitgeverscertificaat of Apple-notarisatie. Alleen voor vertrouwde lokale netwerken." *.exe *.dmg SHA256SUMS.txt
+          if ! gh release view v0.3.1 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create v0.3.1 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "DropLink 0.3.1 – Delen vanuit Finder en Verkenner" --notes "Oplossing voor de melding Kies een bestand of map bij delen vanuit Verkenner. Sluit DropLink eerst af via het systeemvak. Gebruik in Finder Deel of Voorzieningen → Verstuur met DropLink, in Windows zo nodig Meer opties weergeven. Mappen worden ZIP-bestanden. Windows x64 (.exe), Mac Apple Silicon (arm64.dmg) en Mac Intel (x64.dmg). Geen aparte Node.js-installatie nodig. Geen uitgeverscertificaat of Apple-notarisatie. Alleen voor vertrouwde lokale netwerken." *.exe *.dmg SHA256SUMS.txt
           fi

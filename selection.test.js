@@ -25,3 +25,13 @@ test('Contextmenu: bestand en map met spaties',async t=>{
  assert.equal(selection().length,0)
  add(file);remove(selection()[0].key);assert.equal(selection().length,0)
 })
+
+import sharePaths from './share-args.cjs'
+test('Verkenner: alleen paden, geen extra Electron-opties',()=>{
+ const file='C:\\Mijn bestanden\\één bestand.txt'
+ const folder='\\\\server\\delen\\Mijn map'
+ const flags=['--original-process-start-time=100','--allow-file-access-from-files','--']
+ assert.deepEqual(sharePaths(['app','--share',...flags,'"'+file+'"',folder,...flags],path.win32),[file,folder])
+ assert.deepEqual(sharePaths(['app',file],path.win32),[])
+ assert.deepEqual(sharePaths(['app','--share',...flags],path.win32),[])
+})

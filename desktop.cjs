@@ -6,21 +6,25 @@ const pending=[]
 function show(){if(window){if(window.isMinimized())window.restore();window.show();window.focus()}}
 function offer(file){
  if(!add){pending.push(file);return}
- try{add(file);show()}catch(e){dialog.showErrorBox('Selectie niet beschikbaar',e.message)}
+ try{add(file);if(!testing)show()}catch(e){dialog.showErrorBox('Selectie niet beschikbaar',e.message)}
 }
-function args(argv){
- const i=argv.indexOf('--share')
- if(i>=0)argv.slice(i+1).forEach(offer)
-}
+const sharePaths=require('./share-args.cjs')
+const files=sharePaths(process.argv)
 app.on('open-file',(e,file)=>{e.preventDefault();offer(file)})
 app.on('before-quit',()=>{closing=true})
 app.on('activate',show)
-args(process.argv)
+files.forEach(offer)
 app.setName('DropLink')
 if(testing)app.setPath('userData',fs.mkdtempSync(require('node:path').join(app.getPath('temp'),'droplink-ui-')))
-if(!testing&&!app.requestSingleInstanceLock())app.quit()
+const testProfile=testing&&process.env.DROP_PROFILE
+if(testProfile)app.setPath('userData',testProfile)
+if((!testing||testProfile)&&!app.requestSingleInstanceLock({files}))app.quit()
 else {
- app.on('second-instance',(_,argv)=>{args(argv);show()})
+ app.on('second-instance',(_,argv,cwd,data)=>{
+  const selected=Array.isArray(data?.files)?data.files:sharePaths(argv)
+  selected.forEach(offer)
+  if(!testing)show()
+ })
  app.on('window-all-closed',()=>app.quit())
  app.whenReady().then(async()=>{
   const {url,events}=await import('./server.js')
