@@ -21,7 +21,7 @@ function identity(){
   if(win){
    const ps=`
    $ErrorActionPreference='Stop'
-   $rsa=[Security.Cryptography.RSA]::Create(); $rsa.KeySize=2048
+   $rsa=[Security.Cryptography.RSACng]::new(2048)
    $req=[Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=DropLink',$rsa,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
    $c=$req.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-5),[DateTimeOffset]::Now.AddDays(2))
    [IO.File]::WriteAllBytes((Join-Path $PWD 'id.pfx'),$c.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx,'local'))
