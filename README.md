@@ -1,0 +1,26 @@
+# DropLink
+
+Een eerste proefversie voor bestandsdeling tussen macOS en Windows op hetzelfde lokale IPv4-netwerk. Geen account, centrale server of npm-pakketten nodig. De bediening draait in je browser, de overdracht in Node.js.
+
+## Starten
+
+1. Installeer [Node.js 24](https://nodejs.org/) op beide computers. Gebruik op Windows PowerShell 5.1 met .NET Framework 4.8. Op macOS wordt openssl gebruikt.
+2. Open **Start.cmd** op Windows of **Start.command** op macOS. Vanuit de projectmap werkt ook `npm start`.
+3. Laat de terminal open. Sta netwerktoegang uitsluitend op je vertrouwde privénetwerk toe.
+4. Kies de ontvanger. Vergelijk de 12 tekens naast de apparaatnaam met het scherm van de ontvanger. Stop bij verschil.
+5. Sleep één of meer bestanden naar het venster en klik op **Verstuur**. De ontvanger heeft per bestand 60 seconden om te accepteren of weigeren.
+6. Kijk in **Downloads/DropLink** onder je gebruikersmap. Bij een dubbele naam krijgt het nieuwe bestand een willekeurig voorvoegsel.
+
+Stop met Ctrl+C in de terminal. Alleen het tabblad sluiten stopt de service niet.
+
+## Grenzen van de proefversie
+
+- Gebruik deze versie op een vertrouwd netwerk. De apparaatnaam en het aanbod via UDP zijn niet geauthenticeerd. De verzender controleert de TLS-certificaatvingerafdruk uit het aanbod. De ontvanger ziet een opgegeven naam en IP-adres. Accepteer alleen verwachte bestanden.
+- De code verandert bij elke start. Deel de lokale browserlink niet. Die bevat de sleutel voor de bediening.
+- Detectie gebruikt UDP-broadcast op poort 45732. De TLS-verbinding gebruikt een dynamische TCP-poort. Gastwifi, VPN, meerdere netwerkkaarten of clientisolatie kunnen detectie verhinderen.
+- De voortgang toont de upload naar het lokale proces. Wacht op de ontvangstbevestiging. Onderbroken bestanden moeten opnieuw worden verzonden.
+- Losse bestanden, geen mappen. De doelmap moet hardlinks ondersteunen, zoals op APFS en NTFS. Geen native installer of AirDrop-compatibiliteit.
+
+## Ontwikkeling
+
+Gebruik Node.js 24. Met `npm test` draai je de TLS-test in geheugen en een integratietest met twee processen via localhost. Met `node --test memory.test.js` draai je alleen de eerste test. GitHub Actions voert beide uit op macOS en Windows. Automatische detectie moet apart op twee fysieke apparaten worden gecontroleerd.
